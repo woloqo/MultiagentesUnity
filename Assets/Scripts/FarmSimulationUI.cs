@@ -13,10 +13,7 @@ public class FarmSimulationUI : MonoBehaviour
 
     private FarmSimulationBridge bridge;
     private bool showingConfiguration = true;
-    private int selectedDensityIndex = 2;
     private bool randomInitialPositions;
-    private string seedInput = "0";
-    private bool qLearningEnabled = true;
     private bool stylesReady;
     private bool mostrarMetricas = true;
 
@@ -34,7 +31,7 @@ public class FarmSimulationUI : MonoBehaviour
     private Texture2D coverageTrack;
     private Texture2D coverageFill;
 
-    private readonly float[] obstacleDensities = { 0f, 0.05f, 0.10f };
+    private string densityInput = "0.10";
 
     private void Awake()
     {
@@ -91,13 +88,15 @@ public class FarmSimulationUI : MonoBehaviour
     private void DrawConfiguration(float screenWidth, float screenHeight)
     {
         float width = Mathf.Min(700f, screenWidth - 32f);
-        float height = Mathf.Min(620f, screenHeight - 28f);
+        float height = Mathf.Min(520f, screenHeight - 28f);
         float x = (screenWidth - width) * 0.5f;
         float y = (screenHeight - height) * 0.5f;
         GUI.Box(new Rect(x, y, width, height), GUIContent.none, panelStyle);
 
         float left = x + 28f;
         float contentWidth = width - 56f;
+        float gap = 10f;
+
         GUI.Label(new Rect(left, y + 22f, contentWidth - 16f, 34f),
             "Configurar episodio", titleStyle);
         GUI.Label(new Rect(left, y + 58f, contentWidth, 48f),
@@ -105,18 +104,8 @@ public class FarmSimulationUI : MonoBehaviour
             bodyStyle);
 
         GUI.Label(new Rect(left, y + 118f, contentWidth, 24f),
-            "DENSIDAD DE OBSTÁCULOS", headingStyle);
-        float gap = 10f;
-        float choiceWidth = (contentWidth - 2f * gap) / 3f;
-        string[] densityLabels = { "0 %", "5 %", "10 %" };
-        for (int i = 0; i < densityLabels.Length; i++)
-        {
-            int choice = i;
-            GUIStyle style = selectedDensityIndex == i ? selectedButtonStyle : buttonStyle;
-            if (GUI.Button(new Rect(left + i * (choiceWidth + gap), y + 148f, choiceWidth, 42f),
-                    densityLabels[i], style))
-                selectedDensityIndex = choice;
-        }
+            "DENSIDAD DE OBSTÁCULOS (0 a 0.30)", headingStyle);
+        densityInput = GUI.TextField(new Rect(left, y + 148f, 150f, 36f), densityInput);
 
         GUI.Label(new Rect(left, y + 207f, contentWidth, 24f),
             "POSICIONES INICIALES", headingStyle);
@@ -128,50 +117,39 @@ public class FarmSimulationUI : MonoBehaviour
                 "Aleatorias", randomInitialPositions ? selectedButtonStyle : buttonStyle))
             randomInitialPositions = true;
 
-        GUI.Label(new Rect(left, y + 295f, 150f, 24f), "SEMILLA", headingStyle);
-        seedInput = GUI.TextField(new Rect(left + 150f, y + 291f, 150f, 32f), seedInput);
-        GUI.Label(new Rect(left + 315f, y + 295f, 165f, 24f),
-            "A* + Blackboard", secondaryStyle);
-        qLearningEnabled = GUI.Toggle(
-            new Rect(left, y + 329f, contentWidth, 28f),
-            qLearningEnabled,
-            "Usar Q-learning (requiere las tablas cargadas en Python)");
+        GUI.Label(new Rect(left, y + 295f, contentWidth, 24f),
+            "A* + Blackboard + Q-learning", secondaryStyle);
 
-        GUI.Box(new Rect(left, y + 378f, contentWidth, 72f), GUIContent.none, cardStyle);
-        GUI.Label(new Rect(left + 14f, y + 388f, contentWidth - 28f, 54f),
-            "Iniciar crea un episodio nuevo en Python con densidad, semilla e inicios seleccionados. Conectar solo lee el episodio que ya está activo; si terminó, usa Reiniciar simulación.",
-            secondaryStyle);
-
-        bool validSeed = int.TryParse(seedInput, out int selectedSeed);
-        GUI.enabled = validSeed;
-        if (GUI.Button(new Rect(left, y + 462f, contentWidth, 44f),
-                validSeed ? "Iniciar episodio con esta selección" : "Escribe una semilla entera",
+        bool validDensity = float.TryParse(densityInput,
+            System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out float density)
+            && density >= 0f && density <= 0.30f;
+        GUI.enabled = validDensity;
+        if (GUI.Button(new Rect(left, y + 340f, contentWidth, 44f),
+                validDensity ? "Iniciar episodio" : "Densidad inválida (0 a 0.30)",
                 primaryButtonStyle))
         {
             showingConfiguration = false;
             bridge.StartConfiguredEpisode(
-                obstacleDensities[selectedDensityIndex],
-                selectedSeed,
+                density,
+                Random.Range(0, 100000),
                 randomInitialPositions ? "random" : "fixed",
-                qLearningEnabled,
+                true,
                 "improved",
                 true);
         }
         GUI.enabled = true;
 
-        if (GUI.Button(new Rect(left, y + 516f, contentWidth, 44f),
+        if (GUI.Button(new Rect(left, y + 394f, contentWidth, 44f),
                 "Conectar con el episodio activo de Python", buttonStyle))
         {
             showingConfiguration = false;
             bridge.ConnectToCurrentEpisode(true);
         }
 
-        string selection = "Selección local: " +
-            obstacleDensities[selectedDensityIndex].ToString("P0") +
-            " · semilla " + seedInput +
-            " · posiciones " + (randomInitialPositions ? "aleatorias" : "fijas") +
-            " · Q-learning " + (qLearningEnabled ? "activo" : "inactivo");
-        GUI.Label(new Rect(left, y + 571f, contentWidth, 24f), selection, secondaryStyle);
+        string selection = "Selección: densidad " + densityInput +
+            " · posiciones " + (randomInitialPositions ? "aleatorias" : "fijas");
+        GUI.Label(new Rect(left, y + 450f, contentWidth, 24f), selection, secondaryStyle);
     }
 
     private void DrawConnecting(float screenWidth, float screenHeight)
@@ -396,13 +374,10 @@ public class FarmSimulationUI : MonoBehaviour
         FarmScenarioData scenario = snapshot != null ? snapshot.scenario : null;
         if (scenario == null)
         {
-            bridge.StartConfiguredEpisode(
-                obstacleDensities[selectedDensityIndex],
-                int.TryParse(seedInput, out int selectedSeed) ? selectedSeed : 0,
-                randomInitialPositions ? "random" : "fixed",
-                qLearningEnabled,
-                "improved",
-                true);
+            float.TryParse(densityInput, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float d);
+            bridge.StartConfiguredEpisode(d, Random.Range(0, 100000),
+                randomInitialPositions ? "random" : "fixed", true, "improved", true);
             return;
         }
 

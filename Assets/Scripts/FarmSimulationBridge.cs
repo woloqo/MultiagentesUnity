@@ -637,12 +637,6 @@ public class FarmSimulationBridge : MonoBehaviour
         requestedArchitecture = GUI.SelectionGrid(
             new Rect(x + 16f, y + 205f, width - 32f, 30f), requestedArchitecture,
             new[] { "Improved", "Baseline" }, 2);
-        if (requestedArchitecture == 1)
-            requestedQLearning = false;
-        GUI.enabled = requestedArchitecture == 0;
-        requestedQLearning = GUI.Toggle(new Rect(x + 16f, y + 242f, width - 32f, 24f),
-            requestedQLearning, "Evaluar Q-learning (requiere política cargada)");
-        GUI.enabled = true;
 
         GUI.Label(new Rect(x + 16f, y + 273f, width - 32f, 38f), connectionMessage);
         bool seedValid = int.TryParse(requestedSeed, out int seed);
@@ -651,7 +645,7 @@ public class FarmSimulationBridge : MonoBehaviour
         {
             StartConfiguredEpisode(requestedDensity, seed,
                 requestedStartMode == 0 ? "fixed" : "random",
-                requestedQLearning,
+                requestedArchitecture == 0,
                 requestedArchitecture == 0 ? "improved" : "baseline",
                 true);
         }
