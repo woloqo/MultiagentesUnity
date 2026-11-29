@@ -108,7 +108,18 @@ public class FarmSimulationBridge : MonoBehaviour
     public Transform tractor2;
     public Transform tractor3;
     public GameObject obstaclePrefab;
-    public Material plantedMaterial;
+    //public Material plantedMaterial;
+    [Header("Visualización de siembra")]
+    public GameObject seedPrefab;
+
+    [Min(0f)]
+    public float seedHeight = 0.01f;
+
+    [Min(0.01f)]
+    public float seedScale = 0.8f;
+
+    private readonly Dictionary<Vector2Int, GameObject> plantedVisuals =
+        new Dictionary<Vector2Int, GameObject>();
     // The tractor model's hood points along its local +X axis.
     public float headingOffsetY = -90f;
 
@@ -128,7 +139,7 @@ public class FarmSimulationBridge : MonoBehaviour
     private int requestedArchitecture;
     private bool requestedQLearning;
     private GeneradorObstaculos obstacleGenerator;
-    private ControlSiembra sowingController;
+    //private ControlSiembra sowingController;
 
     public FarmSnapshotData CurrentSnapshot => current;
     public string StatusMessage => connectionMessage;
@@ -154,11 +165,9 @@ public class FarmSimulationBridge : MonoBehaviour
         }
 
         obstacleGenerator = FindAnyObjectByType<GeneradorObstaculos>();
-        sowingController = FindAnyObjectByType<ControlSiembra>();
-        if (obstaclePrefab == null && obstacleGenerator != null)
-            obstaclePrefab = obstacleGenerator.prefabObstaculo;
-        if (plantedMaterial == null && sowingController != null)
-            plantedMaterial = sowingController.materialSembrado;
+        //sowingController = FindAnyObjectByType<ControlSiembra>();
+        if (obstaclePrefab == null && obstacleGenerator != null) obstaclePrefab = obstacleGenerator.prefabObstaculo;
+        //if (plantedMaterial == null && sowingController != null) plantedMaterial = sowingController.materialSembrado;
 
         DesactivarMovimientoLocal(tractor1);
         DesactivarMovimientoLocal(tractor2);
@@ -433,11 +442,12 @@ public class FarmSimulationBridge : MonoBehaviour
 
     private void AplicarSnapshot(FarmSnapshotData snapshot)
     {
+        if (firstSnapshot) LimpiarSemillas();
         SincronizarCampo(snapshot.field);
         if (snapshot.planted != null)
         {
-            foreach (FarmGridCellData cell in snapshot.planted)
-                PintarCelda(cell.row, cell.col);
+            foreach (FarmGridCellData cell in snapshot.planted) 
+                MostrarSemillas(cell.row, cell.col);
         }
 
         if (snapshot.tractors != null)
@@ -520,6 +530,7 @@ public class FarmSimulationBridge : MonoBehaviour
         FarmObstacleVisuals.CreateStation(kind, cell.row, cell.col);
     }
 
+    /*
     private void PintarCelda(int row, int col)
     {
         GameObject cell = GameObject.Find("Celda_" + row + "_" + col);
@@ -529,6 +540,68 @@ public class FarmSimulationBridge : MonoBehaviour
         Renderer renderer = cell.GetComponent<Renderer>();
         if (renderer != null && plantedMaterial != null)
             renderer.sharedMaterial = plantedMaterial;
+    }
+    */
+    private void MostrarSemillas(int row, int col)
+    {
+        if (seedPrefab == null)
+            return;
+
+        Vector2Int key = new Vector2Int(row, col);
+
+        // Evitar duplicados.
+        if (plantedVisuals.ContainsKey(key))
+            return;
+
+        GameObject cell = GameObject.Find(
+            $"Celda_{row}_{col}");
+
+        if (cell == null)
+            return;
+
+        Renderer renderer = cell.GetComponent<Renderer>();
+
+        float surfaceY = renderer != null
+            ? renderer.bounds.max.y
+            : cell.transform.position.y;
+
+        Vector3 position = new Vector3(
+            cell.transform.position.x,
+            surfaceY + seedHeight,
+            cell.transform.position.z);
+
+        GameObject seeds = Instantiate(
+            seedPrefab,
+            position,
+            Quaternion.identity,
+            transform);
+
+        seeds.name = $"Semillas_{row}_{col}";
+
+        seeds.transform.localScale *= seedScale;
+
+        // Los modelos son únicamente decorativos.
+        foreach (Collider collider in
+            seeds.GetComponentsInChildren<Collider>(true))
+        {
+            collider.enabled = false;
+        }
+
+        plantedVisuals.Add(key, seeds);
+    }
+
+    private void LimpiarSemillas()
+    {
+        foreach (GameObject seeds in plantedVisuals.Values)
+        {
+            if (seeds != null)
+            {
+                seeds.SetActive(false);
+                Destroy(seeds);
+            }
+        }
+
+        plantedVisuals.Clear();
     }
 
     private IEnumerator MoverConCurva(Transform tractor, Vector3 destination, Quaternion finalRotation)
@@ -715,3 +788,4 @@ public class FarmSimulationBridge : MonoBehaviour
     }
 
 }
+
