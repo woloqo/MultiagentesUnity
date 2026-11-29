@@ -1,5 +1,4 @@
 using UnityEngine;
-
 /// <summary>
 /// Runtime configuration and monitoring UI for the Python-controlled farm.
 /// Configuration and restart requests go through the Python HTTP bridge. This
@@ -10,13 +9,14 @@ public class FarmSimulationUI : MonoBehaviour
 {
     private const float MinTicksPerSecond = 0.25f;
     private const float MaxTicksPerSecond = 5f;
-
     private FarmSimulationBridge bridge;
     private bool showingConfiguration = true;
     private bool randomInitialPositions;
     private bool stylesReady;
     private bool mostrarMetricas = true;
-
+    private GUIStyle textFieldStyle;
+    private GUIStyle sliderStyle;
+    private GUIStyle sliderThumbStyle;
     private GUIStyle panelStyle;
     private GUIStyle cardStyle;
     private GUIStyle titleStyle;
@@ -27,40 +27,32 @@ public class FarmSimulationUI : MonoBehaviour
     private GUIStyle selectedButtonStyle;
     private GUIStyle buttonStyle;
     private GUIStyle primaryButtonStyle;
-
     private Texture2D coverageTrack;
     private Texture2D coverageFill;
-
     private string densityInput = "0.10";
-
     private void Awake()
     {
         bridge = GetComponent<FarmSimulationBridge>();
         if (bridge != null)
             bridge.SetExternalUIActive(true);
     }
-
     private void OnDestroy()
     {
         if (bridge != null)
             bridge.SetExternalUIActive(false);
     }
-
     private void OnGUI()
     {
         if (bridge == null)
             bridge = GetComponent<FarmSimulationBridge>();
         if (bridge == null)
             return;
-
         EnsureStyles();
-
         Matrix4x4 previousMatrix = GUI.matrix;
         float scale = Mathf.Clamp(
             Mathf.Min(Screen.width / 1280f, Screen.height / 720f),
             0.65f,
             1.35f);
-
         // The dashboard can shrink to fit smaller Game windows.
         // The episode configuration keeps its original scale.
         if (!showingConfiguration && bridge.CurrentSnapshot != null)
@@ -70,21 +62,17 @@ public class FarmSimulationUI : MonoBehaviour
             scale = Mathf.Min(scale, (Screen.height - 12f) / 690f);
             scale = Mathf.Max(0.25f, scale);
         }
-
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-
         if (showingConfiguration)
-            DrawConfiguration(Screen.width / scale, Screen.height / scale);
+        DrawConfiguration(Screen.width / scale, Screen.height / scale);
         else if (bridge.CurrentSnapshot == null)
-            DrawConnecting(Screen.width / scale, Screen.height / scale);
+        DrawConnecting(Screen.width / scale, Screen.height / scale);
         else if (mostrarMetricas)
-            DrawDashboard();
+        DrawDashboard();
         else
-            DrawShowDashboard();
-
+        DrawShowDashboard();
         GUI.matrix = previousMatrix;
     }
-
     private void DrawConfiguration(float screenWidth, float screenHeight)
     {
         float width = Mathf.Min(700f, screenWidth - 32f);
@@ -92,21 +80,17 @@ public class FarmSimulationUI : MonoBehaviour
         float x = (screenWidth - width) * 0.5f;
         float y = (screenHeight - height) * 0.5f;
         GUI.Box(new Rect(x, y, width, height), GUIContent.none, panelStyle);
-
         float left = x + 28f;
         float contentWidth = width - 56f;
         float gap = 10f;
-
         GUI.Label(new Rect(left, y + 22f, contentWidth - 16f, 34f),
             "Configurar episodio", titleStyle);
         GUI.Label(new Rect(left, y + 58f, contentWidth, 48f),
             "Python genera el campo y decide cada acción. Al iniciar, recibe esta selección y devuelve el estado real del tick 0.",
             bodyStyle);
-
         GUI.Label(new Rect(left, y + 118f, contentWidth, 24f),
             "DENSIDAD DE OBSTÁCULOS (0 a 0.30)", headingStyle);
-        densityInput = GUI.TextField(new Rect(left, y + 148f, 150f, 36f), densityInput);
-
+        densityInput = GUI.TextField(new Rect(left, y + 148f, 150f, 36f), densityInput, textFieldStyle);
         GUI.Label(new Rect(left, y + 207f, contentWidth, 24f),
             "POSICIONES INICIALES", headingStyle);
         float modeWidth = (contentWidth - gap) / 2f;
@@ -116,10 +100,8 @@ public class FarmSimulationUI : MonoBehaviour
         if (GUI.Button(new Rect(left + modeWidth + gap, y + 237f, modeWidth, 42f),
                 "Aleatorias", randomInitialPositions ? selectedButtonStyle : buttonStyle))
             randomInitialPositions = true;
-
         GUI.Label(new Rect(left, y + 295f, contentWidth, 24f),
             "A* + Blackboard + Q-learning", secondaryStyle);
-
         bool validDensity = float.TryParse(densityInput,
             System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture, out float density)
@@ -139,19 +121,16 @@ public class FarmSimulationUI : MonoBehaviour
                 true);
         }
         GUI.enabled = true;
-
         if (GUI.Button(new Rect(left, y + 394f, contentWidth, 44f),
                 "Conectar con el episodio activo de Python", buttonStyle))
         {
             showingConfiguration = false;
             bridge.ConnectToCurrentEpisode(true);
         }
-
         string selection = "Selección: densidad " + densityInput +
             " · posiciones " + (randomInitialPositions ? "aleatorias" : "fijas");
         GUI.Label(new Rect(left, y + 450f, contentWidth, 24f), selection, secondaryStyle);
     }
-
     private void DrawConnecting(float screenWidth, float screenHeight)
     {
         const float width = 520f;
@@ -167,14 +146,12 @@ public class FarmSimulationUI : MonoBehaviour
                 "Volver a configuración", buttonStyle))
             showingConfiguration = true;
     }
-
     private void DrawShowDashboard()
     {
         if (GUI.Button(new Rect(18f, 18f, 180f, 36f),
                 "Mostrar métricas", buttonStyle))
             mostrarMetricas = true;
     }
-
     private void DrawDashboard()
     {
         FarmSnapshotData snapshot = bridge.CurrentSnapshot;
@@ -183,30 +160,25 @@ public class FarmSimulationUI : MonoBehaviour
         const float width = 500f;
         const float height = 652f;
         GUI.Box(new Rect(x, y, width, height), GUIContent.none, panelStyle);
-
         GUI.Label(new Rect(x + 16f, y + 12f, 250f, 30f),
             "Episodio Python", titleStyle);
-
         if (GUI.Button(new Rect(x + width - 206f, y + 14f, 80f, 30f),
                 "Ocultar", buttonStyle))
         {
             mostrarMetricas = false;
             return;
         }
-
         if (GUI.Button(new Rect(x + width - 118f, y + 14f, 102f, 30f),
                 "Ajustes", buttonStyle))
         {
             bridge.PausePlayback();
             showingConfiguration = true;
         }
-
         string state = snapshot.finished
             ? (snapshot.complete ? "Completado" : "Límite de ticks")
             : (bridge.IsAutoAdvancing ? "Reproduciendo" : "En pausa");
         GUI.Label(new Rect(x + 18f, y + 45f, width - 36f, 24f),
             state + " · " + bridge.StatusMessage, secondaryStyle);
-
         DrawMetricCard(new Rect(x + 18f, y + 77f, 220f, 66f),
             "TICK", snapshot.tick.ToString(), null);
         string coverage = snapshot.metrics != null
@@ -214,36 +186,30 @@ public class FarmSimulationUI : MonoBehaviour
             : "No informado";
         DrawMetricCard(new Rect(x + 248f, y + 77f, 234f, 66f),
             "COBERTURA", coverage, snapshot.metrics);
-
         DrawScenario(snapshot, x + 18f, y + 153f, width - 36f);
         DrawField(snapshot, x + 18f, y + 219f, width - 36f);
-
         GUI.Label(new Rect(x + 18f, y + 272f, width - 36f, 22f),
             "TRACTORES", headingStyle);
         if (snapshot.tractors != null)
         {
             for (int i = 0; i < snapshot.tractors.Length; i++)
-                DrawTractor(snapshot.tractors[i],
+            DrawTractor(snapshot.tractors[i],
                     new Rect(x + 18f, y + 298f + i * 60f, width - 36f, 54f));
         }
-
         DrawExtraMetrics(snapshot, x + 18f, y + 482f, width - 36f);
         DrawPlayback(x + 18f, y + 535f, width - 36f);
     }
-
     private void DrawScenario(FarmSnapshotData snapshot, float x, float y, float width)
     {
         GUI.Box(new Rect(x, y, width, 58f), GUIContent.none, cardStyle);
         GUI.Label(new Rect(x + 12f, y + 7f, width - 24f, 20f),
             "ESCENARIO", secondaryStyle);
-
         if (snapshot.scenario == null)
         {
             GUI.Label(new Rect(x + 12f, y + 29f, width - 24f, 22f),
                 "Datos del escenario no informados", bodyStyle);
             return;
         }
-
         float densityValue = snapshot.scenario.density > 0f
             ? snapshot.scenario.density
             : snapshot.scenario.obstacle_density;
@@ -263,12 +229,10 @@ public class FarmSimulationUI : MonoBehaviour
         GUI.Label(new Rect(x + 12f, y + 29f, width - 24f, 22f),
             scenarioLine, bodyStyle);
     }
-
     private void DrawField(FarmSnapshotData snapshot, float x, float y, float width)
     {
         if (snapshot.field == null)
             return;
-
         int obstacleCount = snapshot.field.obstacles != null
             ? snapshot.field.obstacles.Length
             : 0;
@@ -277,7 +241,6 @@ public class FarmSimulationUI : MonoBehaviour
             " · celdas sembrables " + snapshot.field.sowable_count;
         GUI.Label(new Rect(x, y, width, 28f), fieldLine, bodyStyle);
     }
-
     private void DrawTractor(FarmTractorData tractor, Rect rect)
     {
         GUI.Box(rect, GUIContent.none, cardStyle);
@@ -294,19 +257,16 @@ public class FarmSimulationUI : MonoBehaviour
         GUI.Label(new Rect(rect.x + 12f, rect.y + 28f, rect.width - 24f, 20f),
             values, secondaryStyle);
     }
-
     private void DrawExtraMetrics(FarmSnapshotData snapshot, float x, float y, float width)
     {
         if (snapshot.metrics == null)
             return;
-
         GUI.Box(new Rect(x, y, width, 42f), GUIContent.none, cardStyle);
         GUI.Label(new Rect(x + 12f, y + 10f, width - 24f, 22f),
             "Colisiones " + snapshot.metrics.collisions +
             "    ·    acciones rechazadas " + snapshot.metrics.rejected_actions,
             bodyStyle);
     }
-
     private void DrawMetricCard(Rect rect, string label, string value, FarmMetricsData metrics)
     {
         GUI.Box(rect, GUIContent.none, cardStyle);
@@ -314,7 +274,6 @@ public class FarmSimulationUI : MonoBehaviour
             label, secondaryStyle);
         GUI.Label(new Rect(rect.x + 12f, rect.y + 25f, rect.width - 24f, 32f),
             value, valueStyle);
-
         if (metrics != null && label == "COBERTURA")
         {
             float ratio = Mathf.Clamp01(metrics.coverage_pct / 100f);
@@ -325,7 +284,6 @@ public class FarmSimulationUI : MonoBehaviour
                 coverageFill);
         }
     }
-
     private void DrawPlayback(float x, float y, float width)
     {
         GUI.Label(new Rect(x, y, width, 22f), "REPRODUCCIÓN", headingStyle);
@@ -341,12 +299,10 @@ public class FarmSimulationUI : MonoBehaviour
             else
                 bridge.ResumePlayback();
         }
-
         GUI.enabled = canAdvance && !bridge.IsAutoAdvancing;
         if (GUI.Button(new Rect(x + buttonWidth + 6f, y + 26f, buttonWidth, 34f),
                 "Avanzar un tick", buttonStyle))
             bridge.RequestSingleTick();
-
         GUI.enabled = true;
         if (GUI.Button(new Rect(x + 2f * (buttonWidth + 6f), y + 26f, buttonWidth, 34f),
                 "Reiniciar", primaryButtonStyle))
@@ -354,7 +310,6 @@ public class FarmSimulationUI : MonoBehaviour
             RestartCurrentEpisode(bridge.CurrentSnapshot);
         }
         GUI.enabled = true;
-
         float speed = Mathf.Clamp(bridge.TicksPerSecond, MinTicksPerSecond, MaxTicksPerSecond);
         GUI.Label(new Rect(x, y + 68f, width, 20f),
             "Velocidad visual · " + speed.ToString("F2") + " ticks/s",
@@ -362,13 +317,10 @@ public class FarmSimulationUI : MonoBehaviour
         GUI.Label(new Rect(x, y + 91f, 48f, 18f), "Lenta", secondaryStyle);
         GUI.Label(new Rect(x + width - 58f, y + 91f, 58f, 18f),
             "Rápida", secondaryStyle);
-        float adjustedSpeed = GUI.HorizontalSlider(
-            new Rect(x + 52f, y + 94f, width - 108f, 18f),
-            speed, MinTicksPerSecond, MaxTicksPerSecond);
+        float adjustedSpeed = GUI.HorizontalSlider(new Rect(x + 52f, y + 94f, width - 108f, 18f), speed, MinTicksPerSecond, MaxTicksPerSecond, sliderStyle, sliderThumbStyle);
         if (!Mathf.Approximately(speed, adjustedSpeed))
             bridge.SetTicksPerSecond(adjustedSpeed);
     }
-
     private void RestartCurrentEpisode(FarmSnapshotData snapshot)
     {
         FarmScenarioData scenario = snapshot != null ? snapshot.scenario : null;
@@ -380,7 +332,6 @@ public class FarmSimulationUI : MonoBehaviour
                 randomInitialPositions ? "random" : "fixed", true, "improved", true);
             return;
         }
-
         float density = scenario.density > 0f
             ? scenario.density
             : scenario.obstacle_density;
@@ -389,7 +340,6 @@ public class FarmSimulationUI : MonoBehaviour
             : scenario.initial_positions;
         if (string.IsNullOrEmpty(startMode))
             startMode = "fixed";
-
         string architecture = string.IsNullOrEmpty(scenario.architecture)
             ? "improved"
             : scenario.architecture;
@@ -402,63 +352,147 @@ public class FarmSimulationUI : MonoBehaviour
             architecture,
             true);
     }
-
     private void EnsureStyles()
     {
         if (stylesReady)
             return;
-
-        panelStyle = CreateBoxStyle(new Color(0.045f, 0.085f, 0.065f, 0.97f), 18, 10);
-        cardStyle = CreateBoxStyle(new Color(0.075f, 0.13f, 0.10f, 0.98f), 12, 6);
-        titleStyle = CreateLabelStyle(23, FontStyle.Bold, new Color(0.96f, 0.95f, 0.87f));
-        headingStyle = CreateLabelStyle(15, FontStyle.Bold, new Color(0.82f, 0.88f, 0.80f));
-        bodyStyle = CreateLabelStyle(14, FontStyle.Normal, new Color(0.93f, 0.94f, 0.88f));
-        secondaryStyle = CreateLabelStyle(13, FontStyle.Normal, new Color(0.68f, 0.77f, 0.69f));
-        valueStyle = CreateLabelStyle(24, FontStyle.Bold, new Color(0.96f, 0.78f, 0.34f));
+        // Paneles semitransparentes
+        panelStyle = CreateBoxStyle(
+            new Color(0f, 0f, 0f, 0.65f), 18, 10);
+        cardStyle = CreateBoxStyle(
+            new Color(0f, 0f, 0f, 0.30f), 12, 6);
+        // Tipografía
+        titleStyle = CreateLabelStyle(
+            23, FontStyle.Bold, Color.white);
+        headingStyle = CreateLabelStyle(
+            15, FontStyle.Bold, Color.white);
+        bodyStyle = CreateLabelStyle(
+            14, FontStyle.Normal, Color.white);
+        secondaryStyle = CreateLabelStyle(
+            13, FontStyle.Normal,
+            new Color(1f, 1f, 1f, 0.65f));
+        valueStyle = CreateLabelStyle(
+            24, FontStyle.Bold, Color.white);
+        // Botones normales
         buttonStyle = CreateButtonStyle(
-            new Color(0.13f, 0.22f, 0.17f),
-            new Color(0.19f, 0.31f, 0.23f),
-            new Color(0.10f, 0.18f, 0.14f));
+            new Color(1f, 1f, 1f, 0.12f),
+            new Color(1f, 1f, 1f, 0.25f),
+            new Color(1f, 1f, 1f, 0.35f),
+            Color.white);
+        // Botones seleccionados
         selectedButtonStyle = CreateButtonStyle(
-            new Color(0.20f, 0.43f, 0.29f),
-            new Color(0.25f, 0.51f, 0.35f),
-            new Color(0.15f, 0.34f, 0.22f));
+            new Color(1f, 1f, 1f, 0.90f),
+            new Color(1f, 1f, 1f, 1.00f),
+            new Color(1f, 1f, 1f, 0.75f),
+            Color.black);
+        // Botones principales
         primaryButtonStyle = CreateButtonStyle(
-            new Color(0.67f, 0.43f, 0.13f),
-            new Color(0.78f, 0.53f, 0.18f),
-            new Color(0.52f, 0.32f, 0.09f));
-        coverageTrack = MakeTexture(new Color(0.18f, 0.25f, 0.19f));
-        coverageFill = MakeTexture(new Color(0.31f, 0.70f, 0.43f));
+            new Color(1f, 1f, 1f, 0.25f),
+            new Color(1f, 1f, 1f, 0.35f),
+            new Color(1f, 1f, 1f, 0.45f),
+            Color.white);
+        // Barra de cobertura
+        coverageTrack = MakeTexture(
+            new Color(1f, 1f, 1f, 0.15f));
+        coverageFill = MakeTexture(Color.white);
+        // Campo de texto
+        textFieldStyle = new GUIStyle(GUI.skin.textField)
+        {
+            fontSize = 16,
+            alignment = TextAnchor.MiddleLeft,
+            padding = new RectOffset(12, 12, 6, 6),
+            border = new RectOffset(0, 0, 0, 0)
+        };
+        textFieldStyle.normal.background =
+        MakeTexture(new Color(0f, 0f, 0f, 0.40f));
+        textFieldStyle.hover.background =
+        MakeTexture(new Color(1f, 1f, 1f, 0.15f));
+        textFieldStyle.focused.background =
+        MakeTexture(new Color(0f, 0f, 0f, 0.60f));
+        textFieldStyle.active.background =
+            textFieldStyle.focused.background;
+        textFieldStyle.normal.textColor = Color.white;
+        textFieldStyle.hover.textColor = Color.white;
+        textFieldStyle.focused.textColor = Color.white;
+        textFieldStyle.active.textColor = Color.white;
+        // Slider de velocidad
+        sliderStyle = new GUIStyle(GUI.skin.horizontalSlider)
+        {
+            fixedHeight = 4f,
+            border = new RectOffset(0, 0, 0, 0)
+        };
+        Texture2D sliderTrack = MakeTexture(
+            new Color(1f, 1f, 1f, 0.20f));
+        sliderStyle.normal.background = sliderTrack;
+        sliderStyle.hover.background = sliderTrack;
+        sliderStyle.active.background = sliderTrack;
+        sliderStyle.focused.background = sliderTrack;
+        sliderThumbStyle = new GUIStyle(
+            GUI.skin.horizontalSliderThumb)
+        {
+            fixedWidth = 14f,
+            fixedHeight = 14f,
+            border = new RectOffset(0, 0, 0, 0)
+        };
+        sliderThumbStyle.normal.background =
+        MakeTexture(new Color(1f, 1f, 1f, 0.85f));
+        sliderThumbStyle.hover.background =
+        MakeTexture(Color.white);
+        sliderThumbStyle.active.background =
+        MakeTexture(new Color(1f, 1f, 1f, 0.65f));
+        sliderThumbStyle.focused.background =
+            sliderThumbStyle.hover.background;
         stylesReady = true;
     }
-
-    private static GUIStyle CreateBoxStyle(Color color, int horizontalPadding, int verticalPadding)
+    private static GUIStyle CreateBoxStyle(
+    Color color,
+        int horizontalPadding,
+        int verticalPadding)
     {
         GUIStyle style = new GUIStyle(GUI.skin.box)
         {
             alignment = TextAnchor.UpperLeft,
-            padding = new RectOffset(horizontalPadding, horizontalPadding,
-                verticalPadding, verticalPadding)
+            padding = new RectOffset(
+                horizontalPadding,
+                horizontalPadding,
+                verticalPadding,
+                verticalPadding),
+            border = new RectOffset(0, 0, 0, 0)
         };
         Texture2D texture = MakeTexture(color);
         style.normal.background = texture;
+        style.hover.background = texture;
+        style.active.background = texture;
+        style.focused.background = texture;
         style.onNormal.background = texture;
+        style.onHover.background = texture;
+        style.onActive.background = texture;
+        style.onFocused.background = texture;
         return style;
     }
-
-    private static GUIStyle CreateLabelStyle(int fontSize, FontStyle fontStyle, Color color)
+    private static GUIStyle CreateLabelStyle(
+        int fontSize,
+    FontStyle fontStyle,
+    Color color)
     {
-        return new GUIStyle(GUI.skin.label)
+        GUIStyle style = new GUIStyle(GUI.skin.label)
         {
             fontSize = fontSize,
             fontStyle = fontStyle,
-            normal = { textColor = color },
             wordWrap = true,
             alignment = TextAnchor.MiddleLeft
         };
+        style.normal.textColor = color;
+        style.hover.textColor = color;
+        style.active.textColor = color;
+        style.focused.textColor = color;
+        return style;
     }
-
-    private static GUIStyle CreateButtonStyle(Color normalColor, Color hoverColor, Color activeColor)
+    private static GUIStyle CreateButtonStyle(
+    Color normalColor,
+    Color hoverColor,
+    Color activeColor,
+    Color textColor)
     {
         GUIStyle style = new GUIStyle(GUI.skin.button)
         {
@@ -466,30 +500,39 @@ public class FarmSimulationUI : MonoBehaviour
             fontStyle = FontStyle.Bold,
             alignment = TextAnchor.MiddleCenter,
             wordWrap = true,
-            padding = new RectOffset(8, 8, 5, 5)
+            padding = new RectOffset(8, 8, 5, 5),
+            border = new RectOffset(0, 0, 0, 0)
         };
-        style.normal.textColor = new Color(0.95f, 0.95f, 0.88f);
-        style.hover.textColor = Color.white;
-        style.active.textColor = Color.white;
-        style.focused.textColor = Color.white;
-        style.normal.background = MakeTexture(normalColor);
-        style.hover.background = MakeTexture(hoverColor);
-        style.active.background = MakeTexture(activeColor);
-        style.focused.background = MakeTexture(hoverColor);
-        style.onNormal.background = style.normal.background;
-        style.onHover.background = style.hover.background;
-        style.onActive.background = style.active.background;
-        style.focused.background = style.hover.background;
-        style.onNormal.background = style.normal.background;
-        style.onHover.background = style.hover.background;
-        style.onActive.background = style.active.background;
-        style.onFocused.background = style.focused.background;
+        Texture2D normalTexture = MakeTexture(normalColor);
+        Texture2D hoverTexture = MakeTexture(hoverColor);
+        Texture2D activeTexture = MakeTexture(activeColor);
+        // Estado normal
+        style.normal.background = normalTexture;
+        style.normal.textColor = textColor;
+        // Cursor encima
+        style.hover.background = hoverTexture;
+        style.hover.textColor = textColor;
+        // Botón presionado
+        style.active.background = activeTexture;
+        style.active.textColor = textColor;
+        // Botón enfocado
+        style.focused.background = hoverTexture;
+        style.focused.textColor = textColor;
+        // Estados alternativos
+        style.onNormal.background = normalTexture;
+        style.onHover.background = hoverTexture;
+        style.onActive.background = activeTexture;
+        style.onFocused.background = hoverTexture;
+        style.onNormal.textColor = textColor;
+        style.onHover.textColor = textColor;
+        style.onActive.textColor = textColor;
+        style.onFocused.textColor = textColor;
         return style;
     }
-
     private static Texture2D MakeTexture(Color color)
     {
-        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+        Texture2D texture = new Texture2D(
+            1, 1, TextureFormat.RGBA32, false)
         {
             hideFlags = HideFlags.HideAndDontSave,
             filterMode = FilterMode.Point,
