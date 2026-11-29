@@ -14,7 +14,6 @@ public class FarmSimulationUI : MonoBehaviour
     private bool randomInitialPositions;
     private bool stylesReady;
     private bool mostrarMetricas = true;
-    private GUIStyle textFieldStyle;
     private GUIStyle sliderStyle;
     private GUIStyle sliderThumbStyle;
     private GUIStyle panelStyle;
@@ -29,7 +28,10 @@ public class FarmSimulationUI : MonoBehaviour
     private GUIStyle primaryButtonStyle;
     private Texture2D coverageTrack;
     private Texture2D coverageFill;
-    private string densityInput = "0.10";
+    private const float MinDensity = 0f;
+    private const float MaxDensity = 0.30f;
+
+    private float density = 0.10f;
     private void Awake()
     {
         bridge = GetComponent<FarmSimulationBridge>();
@@ -77,60 +79,68 @@ public class FarmSimulationUI : MonoBehaviour
     {
         float width = Mathf.Min(700f, screenWidth - 32f);
         float height = Mathf.Min(520f, screenHeight - 28f);
+
         float x = (screenWidth - width) * 0.5f;
         float y = (screenHeight - height) * 0.5f;
+
         GUI.Box(new Rect(x, y, width, height), GUIContent.none, panelStyle);
+
         float left = x + 28f;
         float contentWidth = width - 56f;
         float gap = 10f;
-        GUI.Label(new Rect(left, y + 22f, contentWidth - 16f, 34f),
-            "Configurar episodio", titleStyle);
-        GUI.Label(new Rect(left, y + 58f, contentWidth, 48f),
-            "Python genera el campo y decide cada acción. Al iniciar, recibe esta selección y devuelve el estado real del tick 0.",
-            bodyStyle);
-        GUI.Label(new Rect(left, y + 118f, contentWidth, 24f),
-            "DENSIDAD DE OBSTÁCULOS (0 a 0.30)", headingStyle);
-        densityInput = GUI.TextField(new Rect(left, y + 148f, 150f, 36f), densityInput, textFieldStyle);
-        GUI.Label(new Rect(left, y + 207f, contentWidth, 24f),
-            "POSICIONES INICIALES", headingStyle);
+
+        GUI.Label(new Rect(left, y + 22f, contentWidth - 16f, 34f), "Configurar episodio", titleStyle);
+        GUI.Label(new Rect(left, y + 58f, contentWidth, 48f), "Python genera el campo y decide cada acción. Al iniciar, recibe esta selección y devuelve el estado real del tick 0.", bodyStyle);
+
+        // Densidad de obstáculos
+        GUI.Label(new Rect(left, y + 118f, contentWidth - 90f, 24f), "DENSIDAD DE OBSTÁCULOS", headingStyle);
+        GUI.Label(new Rect(left + contentWidth - 75f, y + 110f, 75f, 34f), density.ToString("P0"), valueStyle);
+
+        // Slider de densidad
+        float adjustedDensity = GUI.HorizontalSlider(new Rect(left, y + 150f, contentWidth, 18f),
+            density,
+            MinDensity,
+            MaxDensity,
+            sliderStyle,
+            sliderThumbStyle);
+        // Incrementos de 1%
+        density = Mathf.Clamp(Mathf.Round(adjustedDensity * 100f) / 100f, MinDensity, MaxDensity);
+
+        // Etiquetas del slider
+        GUI.Label(new Rect(left, y + 170f, 50f, 18f), "0%", secondaryStyle);
+        GUI.Label(new Rect(left + contentWidth / 2f - 12f, y + 170f, 50f, 18f), "15%", secondaryStyle);
+        GUI.Label(new Rect(left + contentWidth - 30f, y + 170f, 30f, 18f), "30%", secondaryStyle);
+
+        // Cantidad estimada de obstáculos
+        int obstacleCount = Mathf.RoundToInt(density * 225f);
+
+        GUI.Label(new Rect(left, y + 188f, contentWidth, 18f), obstacleCount + " obstáculos aproximadamente", secondaryStyle);
+
+        // Posiciones iniciales
+        GUI.Label(new Rect(left, y + 217f, contentWidth, 24f), "POSICIONES INICIALES", headingStyle);
+
         float modeWidth = (contentWidth - gap) / 2f;
-        if (GUI.Button(new Rect(left, y + 237f, modeWidth, 42f),
-                "Fijas", randomInitialPositions ? buttonStyle : selectedButtonStyle))
-            randomInitialPositions = false;
-        if (GUI.Button(new Rect(left + modeWidth + gap, y + 237f, modeWidth, 42f),
-                "Aleatorias", randomInitialPositions ? selectedButtonStyle : buttonStyle))
-            randomInitialPositions = true;
-        GUI.Label(new Rect(left, y + 295f, contentWidth, 24f),
-            "A* + Blackboard + Q-learning", secondaryStyle);
-        bool validDensity = float.TryParse(densityInput,
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out float density)
-            && density >= 0f && density <= 0.30f;
-        GUI.enabled = validDensity;
-        if (GUI.Button(new Rect(left, y + 340f, contentWidth, 44f),
-                validDensity ? "Iniciar episodio" : "Densidad inválida (0 a 0.30)",
-                primaryButtonStyle))
-        {
+
+        if (GUI.Button(new Rect(left, y + 247f, modeWidth, 42f), "Fijas", randomInitialPositions ? buttonStyle : selectedButtonStyle)) randomInitialPositions = false;
+        if (GUI.Button(new Rect(left + modeWidth + gap, y + 247f, modeWidth, 42f), "Aleatorias", randomInitialPositions ? selectedButtonStyle : buttonStyle)) randomInitialPositions = true;
+
+        GUI.Label(new Rect(left, y + 305f, contentWidth, 24f), "A* + Blackboard + Q-learning", secondaryStyle);
+
+        // Iniciar nuevo episodio
+        if (GUI.Button(new Rect(left, y + 340f, contentWidth, 44f), "Iniciar episodio", primaryButtonStyle)){
             showingConfiguration = false;
-            bridge.StartConfiguredEpisode(
-                density,
-                Random.Range(0, 100000),
-                randomInitialPositions ? "random" : "fixed",
-                true,
-                "improved",
-                true);
+            bridge.StartConfiguredEpisode(density, Random.Range(0, 100000), randomInitialPositions ? "random" : "fixed", true, "improved", true);
         }
-        GUI.enabled = true;
-        if (GUI.Button(new Rect(left, y + 394f, contentWidth, 44f),
-                "Conectar con el episodio activo de Python", buttonStyle))
-        {
+        // Conectar con episodio existente
+        if (GUI.Button(new Rect(left, y + 394f, contentWidth, 44f), "Conectar con el episodio activo de Python", buttonStyle)){
             showingConfiguration = false;
             bridge.ConnectToCurrentEpisode(true);
         }
-        string selection = "Selección: densidad " + densityInput +
-            " · posiciones " + (randomInitialPositions ? "aleatorias" : "fijas");
+
+        string selection = "Selección: densidad " + density.ToString("P0") + " · posiciones " + (randomInitialPositions ? "aleatorias" : "fijas");
         GUI.Label(new Rect(left, y + 450f, contentWidth, 24f), selection, secondaryStyle);
     }
+
     private void DrawConnecting(float screenWidth, float screenHeight)
     {
         const float width = 520f;
@@ -321,37 +331,26 @@ public class FarmSimulationUI : MonoBehaviour
         if (!Mathf.Approximately(speed, adjustedSpeed))
             bridge.SetTicksPerSecond(adjustedSpeed);
     }
+    
     private void RestartCurrentEpisode(FarmSnapshotData snapshot)
     {
         FarmScenarioData scenario = snapshot != null ? snapshot.scenario : null;
         if (scenario == null)
         {
-            float.TryParse(densityInput, System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out float d);
-            bridge.StartConfiguredEpisode(d, Random.Range(0, 100000),
-                randomInitialPositions ? "random" : "fixed", true, "improved", true);
+            bridge.StartConfiguredEpisode(density, Random.Range(0, 100000), randomInitialPositions ? "random" : "fixed", true, "improved", true);
             return;
         }
-        float density = scenario.density > 0f
-            ? scenario.density
-            : scenario.obstacle_density;
-        string startMode = !string.IsNullOrEmpty(scenario.start_mode)
-            ? scenario.start_mode
-            : scenario.initial_positions;
-        if (string.IsNullOrEmpty(startMode))
-            startMode = "fixed";
-        string architecture = string.IsNullOrEmpty(scenario.architecture)
-            ? "improved"
-            : scenario.architecture;
+
+        float episodeDensity = scenario.density > 0f ? scenario.density : scenario.obstacle_density;
+        string startMode = !string.IsNullOrEmpty(scenario.start_mode) ? scenario.start_mode : scenario.initial_positions;
+
+        if (string.IsNullOrEmpty(startMode)) startMode = "fixed";
+
+        string architecture = string.IsNullOrEmpty(scenario.architecture) ? "improved" : scenario.architecture;
         showingConfiguration = false;
-        bridge.StartConfiguredEpisode(
-            density,
-            scenario.seed,
-            startMode,
-            scenario.q_learning,
-            architecture,
-            true);
+        bridge.StartConfiguredEpisode(episodeDensity, scenario.seed, startMode, scenario.q_learning, architecture, true);
     }
+
     private void EnsureStyles()
     {
         if (stylesReady)
@@ -395,26 +394,6 @@ public class FarmSimulationUI : MonoBehaviour
         coverageTrack = MakeTexture(
             new Color(1f, 1f, 1f, 0.15f));
         coverageFill = MakeTexture(Color.white);
-        // Campo de texto
-        textFieldStyle = new GUIStyle(GUI.skin.textField)
-        {
-            fontSize = 16,
-            alignment = TextAnchor.MiddleLeft,
-            padding = new RectOffset(12, 12, 6, 6),
-            border = new RectOffset(0, 0, 0, 0)
-        };
-        textFieldStyle.normal.background =
-        MakeTexture(new Color(0f, 0f, 0f, 0.40f));
-        textFieldStyle.hover.background =
-        MakeTexture(new Color(1f, 1f, 1f, 0.15f));
-        textFieldStyle.focused.background =
-        MakeTexture(new Color(0f, 0f, 0f, 0.60f));
-        textFieldStyle.active.background =
-            textFieldStyle.focused.background;
-        textFieldStyle.normal.textColor = Color.white;
-        textFieldStyle.hover.textColor = Color.white;
-        textFieldStyle.focused.textColor = Color.white;
-        textFieldStyle.active.textColor = Color.white;
         // Slider de velocidad
         sliderStyle = new GUIStyle(GUI.skin.horizontalSlider)
         {
