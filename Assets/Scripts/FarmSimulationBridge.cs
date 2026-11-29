@@ -147,6 +147,8 @@ public class FarmSimulationBridge : MonoBehaviour
     public bool IsFinished => current != null && current.finished;
     public float TicksPerSecond => 1f / Mathf.Max(0.05f, secondsPerTick);
 
+    private readonly Dictionary<Transform, Coroutine> tractorMovements = new Dictionary<Transform, Coroutine>();
+
     public void SetExternalUIActive(bool active)
     {
         externalUiActive = active;
@@ -230,8 +232,9 @@ public class FarmSimulationBridge : MonoBehaviour
             }
 
             // The playback coroutine may be waiting for its next visual tick.
-            StopCoroutine(sessionCoroutine);
+            StopAllCoroutines();
             sessionCoroutine = null;
+            tractorMovements.Clear();
         }
 
         pendingReset = null;
@@ -265,13 +268,13 @@ public class FarmSimulationBridge : MonoBehaviour
 
     private IEnumerator ConsumirSimulacion()
     {
-        yield return StartCoroutine(Consultar("GET", "/state"));
+        yield return Consultar("GET", "/state");
         if (requestFailed || current == null)
         {
             if (TryTakePendingReset(out FarmResetRequestData failedReadReset))
             {
                 requestFailed = false;
-                yield return StartCoroutine(ResetearYConsumir(failedReadReset));
+                yield return ResetearYConsumir(failedReadReset);
                 yield break;
             }
 
@@ -281,21 +284,22 @@ public class FarmSimulationBridge : MonoBehaviour
 
         if (TryTakePendingReset(out FarmResetRequestData pendingReadReset))
         {
-            yield return StartCoroutine(ResetearYConsumir(pendingReadReset));
+            yield return ResetearYConsumir(pendingReadReset);
             yield break;
         }
 
-        yield return StartCoroutine(AvanzarHastaFin());
+        yield return AvanzarHastaFin();
     }
 
     private IEnumerator ResetearYConsumir(FarmResetRequestData reset)
     {
+        DetenerTodosLosMovimientos();
         current = null;
         firstSnapshot = true;
         fieldSynchronized = false;
         requestNextTick = false;
         string body = JsonUtility.ToJson(reset);
-        yield return StartCoroutine(Consultar("POST", "/reset", body));
+        yield return Consultar("POST", "/reset", body);
         if (requestFailed || current == null)
         {
             pendingReset = null;
@@ -305,13 +309,13 @@ public class FarmSimulationBridge : MonoBehaviour
 
         if (TryTakePendingReset(out FarmResetRequestData pendingPostReset))
         {
-            yield return StartCoroutine(ResetearYConsumir(pendingPostReset));
+            yield return ResetearYConsumir(pendingPostReset);
             yield break;
         }
 
         // The reset response already contains tick 0; this read confirms that state
         // retrieval itself is non-advancing before the first POST /step.
-        yield return StartCoroutine(Consultar("GET", "/state"));
+        yield return Consultar("GET", "/state");
         if (requestFailed)
         {
             pendingReset = null;
@@ -321,54 +325,60 @@ public class FarmSimulationBridge : MonoBehaviour
 
         if (TryTakePendingReset(out FarmResetRequestData pendingStateReset))
         {
-            yield return StartCoroutine(ResetearYConsumir(pendingStateReset));
+            yield return ResetearYConsumir(pendingStateReset);
             yield break;
         }
 
-        yield return StartCoroutine(AvanzarHastaFin());
+        yield return AvanzarHastaFin();
     }
 
     private IEnumerator AvanzarHastaFin()
     {
-        while (current != null && !current.finished)
-        {
-            if (TryTakePendingReset(out FarmResetRequestData pendingStepReset))
-            {
-                yield return StartCoroutine(ResetearYConsumir(pendingStepReset));
+        while (current != null && !current.finished){
+            // Procesar reinicios pendientes.
+            if (TryTakePendingReset(out FarmResetRequestData pendingStepReset)){
+                yield return ResetearYConsumir(pendingStepReset);
                 yield break;
             }
 
-            if (autoAdvance)
-            {
-                yield return new WaitForSeconds(Mathf.Max(0.05f, secondsPerTick));
-            }
-            else
-            {
-                while (!requestNextTick && pendingReset == null)
-                    yield return null;
-                if (pendingReset != null)
-                    continue;
-                requestNextTick = false;
+            float elapsed = 0f;
+
+            // Esperar hasta que corresponda ejecutar otro tick.
+            while (pendingReset == null){
+                // Avance manual.
+                if (requestNextTick){
+                    requestNextTick = false;
+                    break;
+                }
+                // Avance automático.
+                if (autoAdvance){
+                    elapsed += Time.deltaTime;
+                    if (elapsed >= Mathf.Max(0.05f, secondsPerTick)) break;
+                }
+                else elapsed = 0f;
+                yield return null;
             }
 
-            if (current != null && !current.finished)
-            {
-                yield return StartCoroutine(Consultar("POST", "/step", "{}"));
-                if (requestFailed)
-                    break;
+            // No avanzar el episodio anterior si hay un reinicio.
+            if (pendingReset != null) continue;
+            if (current != null && !current.finished){
+                yield return Consultar("POST", "/step", "{}");
+                if (requestFailed) break;
             }
         }
 
         if (TryTakePendingReset(out FarmResetRequestData pendingFinishReset))
         {
-            yield return StartCoroutine(ResetearYConsumir(pendingFinishReset));
+            yield return ResetearYConsumir(pendingFinishReset);
             yield break;
         }
 
         if (current != null && current.finished)
+        {
             connectionMessage = current.complete
                 ? "Simulación completada en tick " + current.tick
                 : "Límite de ticks alcanzado en " + current.tick;
+        }
 
         sessionCoroutine = null;
     }
@@ -455,22 +465,21 @@ public class FarmSimulationBridge : MonoBehaviour
             foreach (FarmTractorData tractor in snapshot.tractors)
             {
                 Transform target = ObtenerTractor(tractor.id);
-                if (target == null)
-                    continue;
-
+                if (target == null)continue;
                 Vector3 destination = new Vector3(tractor.col, target.position.y, tractor.row);
                 Quaternion rotation = RotacionDe(tractor.direction, target.rotation);
-                if (firstSnapshot)
-                {
+
+                DetenerMovimiento(target);
+
+                if (firstSnapshot){
                     target.position = destination;
                     target.rotation = rotation;
                 }
-                else if ((target.position - destination).sqrMagnitude > 0.001f)
-                {
-                    StartCoroutine(MoverConCurva(target, destination, rotation));
-                }
+                else if ((target.position - destination).sqrMagnitude > 0.001f || Quaternion.Angle(target.rotation, rotation) > 0.1f)
+                    tractorMovements[target] = StartCoroutine(MoverConCurva(target, destination, rotation));
                 else
                 {
+                    target.position = destination;
                     target.rotation = rotation;
                 }
             }
@@ -787,5 +796,27 @@ public class FarmSimulationBridge : MonoBehaviour
         }
     }
 
-}
+    private void DetenerMovimiento(Transform tractor)
+    {
+        if (tractorMovements.TryGetValue(
+            tractor, out Coroutine movement))
+        {
+            if (movement != null)
+                StopCoroutine(movement);
 
+            tractorMovements.Remove(tractor);
+        }
+    }
+
+    private void DetenerTodosLosMovimientos()
+    {
+        foreach (Coroutine movement in tractorMovements.Values)
+        {
+            if (movement != null)
+                StopCoroutine(movement);
+        }
+
+        tractorMovements.Clear();
+    }
+
+}
