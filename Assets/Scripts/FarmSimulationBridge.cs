@@ -487,50 +487,53 @@ public class FarmSimulationBridge : MonoBehaviour
 
         firstSnapshot = false;
     }
-
     private void SincronizarCampo(FarmFieldData field)
     {
-        if (field == null || fieldSynchronized)
-            return;
+        if (field == null || fieldSynchronized) return;
 
-        HashSet<string> desired = new HashSet<string>();
-        if (field.obstacles != null)
-        {
-            foreach (FarmGridCellData cell in field.obstacles)
-                desired.Add(NombreObstaculo(cell.row, cell.col));
-        }
-
+        // Limpiar los objetos de episodios anteriores.
         Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include);
-        foreach (Transform item in allTransforms)
-        {
-            if (!item.name.StartsWith("Obstaculo_", StringComparison.Ordinal))
-                continue;
-
-            item.gameObject.SetActive(false);
+        foreach (Transform item in allTransforms){
+            if (item.name.StartsWith("ObstacleVisual_", StringComparison.Ordinal) || item.name.StartsWith("StationVisual_", StringComparison.Ordinal)){
+                item.gameObject.SetActive(false);
+                Destroy(item.gameObject);
+            }
+            else if (item.name.StartsWith("Obstaculo_", StringComparison.Ordinal)) item.gameObject.SetActive(false);
         }
 
-        foreach (string obstacleName in desired)
-        {
-            if (!TryParseObstacleName(obstacleName, out int row, out int col))
-                continue;
-            FarmObstacleVisuals.CreateObstacle(row, col, obstaclePrefab, obstacleGenerator != null ? obstacleGenerator.transform : null);
+        // Generar los obstáculos del episodio actual.
+        if (field.obstacles != null){
+            foreach (FarmGridCellData cell in field.obstacles){
+                // Proteger las estaciones.
+                if (EsEstacion(field, cell.row, cell.col)){
+                    Debug.LogError($"Obstáculo inválido en estación: " + $"({cell.row}, {cell.col})");
+                    continue;
+                }
+                FarmObstacleVisuals.CreateObstacle(cell.row, cell.col, obstaclePrefab, obstacleGenerator != null ? obstacleGenerator.transform : null);
+            }
         }
 
+        // Posicionar las estaciones del episodio actual.
         PosicionarEstacion("Gasolinera", "gas", field.stations != null ? field.stations.gas : null);
         PosicionarEstacion("EstacionSemillas", "seeds", field.stations != null ? field.stations.seeds : null);
         fieldSynchronized = true;
     }
+    private bool EsEstacion(FarmFieldData field, int row, int col)
+    {
+        if (field.stations == null) return false;
+
+        FarmGridCellData gas = field.stations.gas;
+        FarmGridCellData seeds = field.stations.seeds;
+
+        return (gas != null && gas.row == row && gas.col == col) || (seeds != null && seeds.row == row && seeds.col == col);
+    }
 
     private void PosicionarEstacion(string objectName, string kind, FarmGridCellData cell)
     {
-        if (cell == null)
-            return;
-
+        if (cell == null) return;
         GameObject station = null;
-        foreach (Transform item in FindObjectsByType<Transform>(FindObjectsInactive.Include))
-        {
-            if (item.name == objectName && item.gameObject.scene.IsValid())
-            {
+        foreach (Transform item in FindObjectsByType<Transform>(FindObjectsInactive.Include)){
+            if (item.name == objectName && item.gameObject.scene.IsValid()){
                 station = item.gameObject;
                 break;
             }
