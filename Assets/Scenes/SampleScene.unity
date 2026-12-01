@@ -6081,6 +6081,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &141867246
 GameObject:
   m_ObjectHideFlags: 0
@@ -7606,6 +7607,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &171997237
 GameObject:
   m_ObjectHideFlags: 0
@@ -16221,6 +16223,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &349515486
 GameObject:
   m_ObjectHideFlags: 0
@@ -21735,6 +21738,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &450397108
 GameObject:
   m_ObjectHideFlags: 0
@@ -24361,6 +24365,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &508724477
 GameObject:
   m_ObjectHideFlags: 0
@@ -58799,6 +58804,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &1281608594
 GameObject:
   m_ObjectHideFlags: 0
@@ -68379,6 +68385,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &1505908920
 GameObject:
   m_ObjectHideFlags: 0
@@ -79492,6 +79499,7 @@ MonoBehaviour:
   giroContinuo: 1
   velocidad: 22
   amplitud: 4
+  usarCurvaParametrica: 1
 --- !u!1 &1734650452
 GameObject:
   m_ObjectHideFlags: 0
@@ -82446,6 +82454,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &1826685885
 GameObject:
   m_ObjectHideFlags: 0
@@ -91354,6 +91363,7 @@ MonoBehaviour:
   giroContinuo: 0
   velocidad: 18
   amplitud: 3
+  usarCurvaParametrica: 0
 --- !u!1 &2075530979
 GameObject:
   m_ObjectHideFlags: 0
