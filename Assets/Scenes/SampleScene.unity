@@ -11809,7 +11809,9 @@ MonoBehaviour:
   tractor2: {fileID: 0}
   tractor3: {fileID: 0}
   obstaclePrefab: {fileID: 919132149155446097, guid: 9ce9f866c8ca46f4b91e30802e25d515, type: 3}
-  plantedMaterial: {fileID: 0}
+  seedPrefab: {fileID: 4092289051238758840, guid: 93231a9687e05fbf48f9fbd87b1d9b9b, type: 3}
+  seedHeight: 0.01
+  seedScale: 0.5
   headingOffsetY: -90
 --- !u!114 &257860284
 MonoBehaviour:
@@ -15327,7 +15329,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1d86e8c0b621b24491d23e622510073, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FarmCameraViews
-  fieldCenter: {x: 7, y: 0, z: 7}
+  fieldCenter: {x: 3, y: 0, z: 7}
   overheadHeight: 24
   overheadSize: 9
   cabOffset: {x: -2.5, y: 1.5, z: 0}
@@ -32623,6 +32625,79 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 705858837}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &706988333
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.32
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.32
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.32
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 15.54
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.25561428
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 15.79
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8733475
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.48709774
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -58.3
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
+      propertyPath: m_Name
+      value: granjaselfelipe
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 58d46c304ed47fbc6bdb395c73d60555, type: 3}
 --- !u!1 &711537422
 GameObject:
   m_ObjectHideFlags: 0
@@ -94219,3 +94294,4 @@ SceneRoots:
   - {fileID: 257860282}
   - {fileID: 1074693582}
   - {fileID: 889540552}
+  - {fileID: 706988333}
