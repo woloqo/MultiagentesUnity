@@ -9,13 +9,21 @@
    .\.venv\Scripts\python.exe -m src.unity_server --architecture improved --density 0.10 --seed 0 --q-policies config/qlearning_demo_policies.json
    ```
 
-   El argumento `--q-policies` carga las tablas ya entrenadas. Si no se carga una política, desactiva Q-learning en la pantalla antes de iniciar.
+   El argumento `--q-policies` carga las tablas ya entrenadas para iniciar episodios con Q-learning desde el popup.
 2. Abre `Assets/Scenes/SampleScene.unity` y pulsa Play.
-3. En la pantalla inicial elige densidad (0 %, 5 %, 10 %), semilla, inicios fijos o aleatorios y si se usa Q-learning. La arquitectura de esta pantalla es `improved`, que conserva Blackboard y A*.
-4. **Iniciar episodio con esta selección** envía la configuración a Python mediante `POST /reset`. Python genera el escenario, responde con su snapshot real de tick 0 y permanece como autoridad de las decisiones. Unity solicita los ticks mediante `POST /step`.
+3. En la pantalla inicial elige densidad, inicios fijos o aleatorios e iluminación **Día** o **Noche**. La iluminación cambia en cuanto pulsas la opción. Para un episodio nuevo, la pantalla genera una semilla y solicita el modo `improved` con Q-learning.
+4. **Iniciar episodio** envía la configuración de simulación a Python mediante `POST /reset`. Python genera el escenario, responde con su snapshot real de tick 0 y permanece como autoridad de las decisiones. Unity solicita los ticks mediante `POST /step`.
 5. **Conectar con el episodio activo de Python** solo consulta `GET /state`; no reinicia el modelo. Si el estado recibido ya tiene `finished: true`, el panel muestra que terminó.
 6. En el panel del episodio puedes ajustar la velocidad visual, pausar o reanudar y avanzar un tick manualmente. **Reiniciar** vuelve a crear el episodio actual usando sus parámetros (densidad, semilla, modo, arquitectura y Q-learning). También funciona si hay una solicitud HTTP activa: espera esa respuesta y luego reinicia.
-7. El panel de cámara conserva las vistas orbital, panorámica y de seguimiento T1, T2 y T3. Día y noche siguen deshabilitados; la iluminación no está implementada.
+7. El panel de cámara ofrece las vistas orbital, panorámica y de seguimiento T1, T2 y T3. **Ajustes** vuelve a abrir el popup y permite cambiar la iluminación.
+
+## Iluminación y entorno
+
+- **Día** usa el cielo de la escena principal. **Noche** cambia el ambiente, enciende dos torres laterales y activa los faros de los tractores. La selección vive en Unity y permanece activa cuando te conectas a un episodio de Python.
+- El lago está fuera del campo. Su material usa el shader URP `Farm/Lake Water` para animar las ondas y los reflejos de la orilla con tonos distintos de día y de noche.
+- Un pato de collar y tres patitos nadan alrededor del lago en Play Mode. Sus estelas están dibujadas en el agua.
+- Las cabras y gallinas de la escena principal usan materiales URP creados en el proyecto y las texturas del paquete Farm Life Lite. Para una instalación nueva, consulta `ASSET_STORE_DEPENDENCIES.md`.
+- En Unity 6000.6.8f1 se comprobaron ambos modos, la sesión activa de Python y las cinco vistas de cámara. El shader importó sin errores y las doce instancias de fauna cargaron sus texturas en Play Mode.
 
 ## Datos mostrados
 

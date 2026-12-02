@@ -9,6 +9,7 @@ public class FarmSimulationUI : MonoBehaviour
 {
     private const float MinTicksPerSecond = 0.25f;
     private const float MaxTicksPerSecond = 5f;
+    [SerializeField] private FarmDayNightLighting dayNightLighting;
     private FarmSimulationBridge bridge;
     private bool showingConfiguration = true;
     private bool randomInitialPositions;
@@ -56,7 +57,10 @@ public class FarmSimulationUI : MonoBehaviour
             0.65f,
             1.35f);
         // The dashboard can shrink to fit smaller Game windows.
-        // The episode configuration keeps its original scale.
+        if (showingConfiguration && dayNightLighting != null)
+        {
+            scale = Mathf.Min(scale, Screen.height / 588f, Screen.width / 420f);
+        }
         if (!showingConfiguration && bridge.CurrentSnapshot != null)
         {
             scale = Mathf.Min(scale, 0.9f);
@@ -78,7 +82,8 @@ public class FarmSimulationUI : MonoBehaviour
     private void DrawConfiguration(float screenWidth, float screenHeight)
     {
         float width = Mathf.Min(700f, screenWidth - 32f);
-        float height = Mathf.Min(520f, screenHeight - 28f);
+        float lightingRowHeight = dayNightLighting != null ? 64f : 0f;
+        float height = Mathf.Min(520f + lightingRowHeight, screenHeight - 28f);
 
         float x = (screenWidth - width) * 0.5f;
         float y = (screenHeight - height) * 0.5f;
@@ -124,21 +129,33 @@ public class FarmSimulationUI : MonoBehaviour
         if (GUI.Button(new Rect(left, y + 247f, modeWidth, 42f), "Fijas", randomInitialPositions ? buttonStyle : selectedButtonStyle)) randomInitialPositions = false;
         if (GUI.Button(new Rect(left + modeWidth + gap, y + 247f, modeWidth, 42f), "Aleatorias", randomInitialPositions ? selectedButtonStyle : buttonStyle)) randomInitialPositions = true;
 
-        GUI.Label(new Rect(left, y + 305f, contentWidth, 24f), "A* + Blackboard + Q-learning", secondaryStyle);
+        if (dayNightLighting != null)
+        {
+            GUI.Label(new Rect(left, y + 300f, contentWidth, 24f), "ILUMINACIÓN", headingStyle);
+            bool night = dayNightLighting.IsNight;
+            if (GUI.Button(new Rect(left, y + 327f, modeWidth, 38f), "Día", night ? buttonStyle : selectedButtonStyle))
+                dayNightLighting.SetNight(false);
+            if (GUI.Button(new Rect(left + modeWidth + gap, y + 327f, modeWidth, 38f), "Noche", night ? selectedButtonStyle : buttonStyle))
+                dayNightLighting.SetNight(true);
+        }
+
+        GUI.Label(new Rect(left, y + 305f + lightingRowHeight, contentWidth, 24f), "A* + Blackboard + Q-learning", secondaryStyle);
 
         // Iniciar nuevo episodio
-        if (GUI.Button(new Rect(left, y + 340f, contentWidth, 44f), "Iniciar episodio", primaryButtonStyle)){
+        if (GUI.Button(new Rect(left, y + 340f + lightingRowHeight, contentWidth, 44f), "Iniciar episodio", primaryButtonStyle)){
             showingConfiguration = false;
             bridge.StartConfiguredEpisode(density, Random.Range(0, 100000), randomInitialPositions ? "random" : "fixed", true, "improved", true);
         }
         // Conectar con episodio existente
-        if (GUI.Button(new Rect(left, y + 394f, contentWidth, 44f), "Conectar con el episodio activo de Python", buttonStyle)){
+        if (GUI.Button(new Rect(left, y + 394f + lightingRowHeight, contentWidth, 44f), "Conectar con el episodio activo de Python", buttonStyle)){
             showingConfiguration = false;
             bridge.ConnectToCurrentEpisode(true);
         }
 
         string selection = "Selección: densidad " + density.ToString("P0") + " · posiciones " + (randomInitialPositions ? "aleatorias" : "fijas");
-        GUI.Label(new Rect(left, y + 450f, contentWidth, 24f), selection, secondaryStyle);
+        if (dayNightLighting != null)
+            selection += dayNightLighting.IsNight ? " · noche" : " · día";
+        GUI.Label(new Rect(left, y + 450f + lightingRowHeight, contentWidth, 24f), selection, secondaryStyle);
     }
 
     private void DrawConnecting(float screenWidth, float screenHeight)
